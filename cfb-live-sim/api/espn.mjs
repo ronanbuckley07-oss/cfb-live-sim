@@ -19,7 +19,7 @@ export default async (req) => {
     if (kind === 'scoreboard') {
       const scope = u.searchParams.get('scope') === 'fbs' ? 'fbs' : 'top';
       const d = await get(`${BASE}/scoreboard?groups=80&limit=400${date ? `&dates=${date}` : ''}`, 10000, 'board', pickBoard);
-      const all = (d.events || []).map(trimEvent).filter(Boolean);
+      const all = (d.events || []).map(trimEvent).filter(Boolean).map(enrich);
       const top = all.filter(g => g.home.rank || g.away.rank);
       const games = scope === 'top' && top.length ? top : all;
       return json({ updated: new Date().toISOString(), scope, fallback: scope === 'top' && !top.length,
@@ -169,6 +169,89 @@ function trimEvent(e) {
     period: st.period ?? null, clock: st.displayClock ?? null, neutral: !!c.neutralSite,
     tv: c.broadcasts?.[0]?.names?.[0] || c.broadcast || null, home, away, sit: s, wpHome,
     line: od.details || null, ou: od.overUnder ?? null };
+}
+
+// ---------- what makes a game worth watching right now ----------
+// The board polls the scoreboard every 30 seconds; each time, remember every live game's win probability so we can
+// spot big swings, and remember the pregame line (ESPN sometimes drops it once a game starts).
+const wpHist = new Map();     // game id -> [[time ms, home win prob], ...] over the last ~20 minutes
+const pregame = new Map();    // game id -> { fav: 'home' | 'away', spread }
+setInterval(() => {
+  const cutoff = Date.now() - 3 * 3600000;
+  for (const [k, v] of wpHist) if (!v.length || v[v.length - 1][0] < cutoff) wpHist.delete(k);
+  if (pregame.size > 2000) pregame.clear();
+}, 600000).unref();
+
+// "OSU -7.5" -> which side is favoured, and by how much
+function parseLine(g) {
+  const m = String(g.line || '').match(/^\s*([A-Za-z0-9&.'\- ]+?)\s+(-\d+(?:\.\d+)?)\s*$/);
+  if (!m) return null;
+  const abbr = m[1].trim().toUpperCase(), spread = -parseFloat(m[2]);
+  if (abbr === String(g.home.abbr).toUpperCase()) return { fav: 'home', spread };
+  if (abbr === String(g.away.abbr).toUpperCase()) return { fav: 'away', spread };
+  return null;
+}
+// Fraction of regulation played (overtime counts as 1)
+function elapsed(g) {
+  if (g.state === 'post') return 1;
+  if (g.state !== 'in' || !g.period) return 0;
+  if (g.period > 4) return 1;
+  const [mm, ss] = String(g.clock || '15:00').split(':').map(Number);
+  const left = (Number.isFinite(mm) ? mm : 15) + (Number.isFinite(ss) ? ss : 0) / 60;
+  return Math.min(1, Math.max(0, ((g.period - 1) * 15 + (15 - left)) / 60));
+}
+// When ESPN has no win probability, estimate it from the margin and time left (a standard normal approximation)
+function roughWp(g, f) {
+  const margin = (g.home.score || 0) - (g.away.score || 0), sd = 14 * Math.sqrt(Math.max(1 - f, 0.01));
+  const z = margin / sd, t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z >= 0 ? 1 - tail : tail;
+}
+function enrich(g) {
+  const now = Date.now();
+  const line = parseLine(g);
+  if (line && g.state === 'pre') pregame.set(g.id, line);
+  const pre = pregame.get(g.id) || line;
+  // Without a betting line, treat a ranked team (or the much better-ranked one) as the favourite
+  let fav = pre;
+  if (!fav && (g.home.rank || g.away.rank)) {
+    const hr = g.home.rank || 40, ar = g.away.rank || 40;
+    if (Math.abs(hr - ar) >= 10) fav = { fav: hr < ar ? 'home' : 'away', spread: null };
+  }
+  const f = elapsed(g);
+  let p = g.wpHome;
+  if (g.state === 'in' && p == null) p = roughWp(g, f);
+  const out = { ...g, fav: fav ? { side: fav.fav, spread: fav.spread } : null, progress: +f.toFixed(3) };
+  if (g.state === 'in') {
+    const h = wpHist.get(g.id) || [];
+    if (!h.length || now - h[h.length - 1][0] > 15000 || h[h.length - 1][1] !== p) h.push([now, p]);
+    while (h.length && h[0][0] < now - 20 * 60000) h.shift();
+    wpHist.set(g.id, h);
+    // Swing: biggest move in the home team's win probability within the last 8 minutes of polling
+    const recent = h.filter(([t]) => t >= now - 8 * 60000);
+    let swing = 0, mins = 0;
+    for (const [t, v] of recent) if (Math.abs(p - v) > Math.abs(swing)) { swing = p - v; mins = (now - t) / 60000; }
+    out.swing = Math.abs(swing) >= 0.12 ? { home: +swing.toFixed(3), mins: Math.max(1, Math.round(mins)) } : null;
+    // Tension, 0-100: close games score high, late close games highest, and recent swings add a bit
+    const close = 1 - Math.abs(2 * p - 1);
+    out.tension = Math.round(Math.min(100, 100 * Math.pow(close, 0.8) * (0.35 + 0.65 * f) + Math.min(20, Math.abs(swing) * 60)));
+    out.wpNow = +p.toFixed(3);
+    out.wpEstimated = g.wpHome == null;
+    // Upset watch: the underdog now has a real chance. A spread of a touchdown or more, or a 10+ rank gap, counts.
+    if (fav && (fav.spread == null || fav.spread >= 6.5)) {
+      const dog = fav.fav === 'home' ? 'away' : 'home', dogWp = dog === 'home' ? p : 1 - p;
+      if (dogWp >= 0.35) out.upset = { dog, dogWp: +dogWp.toFixed(3), spread: fav.spread, level: dogWp >= 0.5 ? 'alert' : 'watch' };
+    }
+  } else if (g.state === 'post' && fav && g.home.score != null) {
+    const dog = fav.fav === 'home' ? 'away' : 'home';
+    const dogWon = (dog === 'home' ? g.home.score - g.away.score : g.away.score - g.home.score) > 0;
+    if (dogWon && (fav.spread == null || fav.spread >= 3)) out.upset = { dog, spread: fav.spread, level: 'final' };
+  }
+  if (g.state === 'post') {
+    out.closeFinish = Math.abs((g.home.score || 0) - (g.away.score || 0)) <= 3;
+    out.overtime = (g.period || 0) > 4 || /OT/.test(g.detail || '');
+  }
+  return out;
 }
 
 // ---------- player usage from this season's box scores ----------

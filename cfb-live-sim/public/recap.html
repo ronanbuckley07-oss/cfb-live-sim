@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game recap</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3F5F8;--card:#FFFFFF;--ink:#0C2340;--muted:#5A6A80;--line:#D8DEE7;--gold:#B8902A;--goldsoft:#F1E6C6;--turf:#2E6A3E;--turf2:#347548;--bad:#B23A3A;--good:#2E7D4F;--live:#D23B3B;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0A1626;--card:#10213A;--ink:#E8EDF4;--muted:#93A3B8;--line:#22385A;--goldsoft:#3A3220;--turf:#24553A;--turf2:#2A5F41;--live:#F0605A;}}
+:root[data-theme="dark"]{--paper:#0A1626;--card:#10213A;--ink:#E8EDF4;--muted:#93A3B8;--line:#22385A;--goldsoft:#3A3220;--turf:#24553A;--turf2:#2A5F41;--live:#F0605A;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Barlow,system-ui,-apple-system,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
+a{color:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Recap page */
+.wrap{max-width:980px}
+.back{font-size:14px;color:var(--muted);text-decoration:none}.back:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:14px 0 6px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:linear-gradient(var(--ac) 50%,var(--hc) 50%)}
+.side{display:flex;align-items:center;gap:12px;min-width:0}
+.side.home{justify-content:flex-end;text-align:right}
+.side img{width:52px;height:52px;object-fit:contain}
+.side .nm{font:800 clamp(22px,4vw,34px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .nm i{font:600 15px Barlow,sans-serif;font-style:normal;color:var(--muted);margin-right:4px}
+.side .rec{font-size:13px;color:var(--muted)}
+.score{font:800 clamp(36px,7vw,60px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.score small{display:block;font:600 14px Barlow,sans-serif;color:var(--muted);margin-top:4px}
+.lost{opacity:.55}
+.headline{font:800 clamp(24px,4.4vw,36px)/1.1 "Barlow Condensed",sans-serif;margin:18px 0 6px}
+.dek{color:var(--muted);margin:0 0 14px;max-width:70ch}
+.live-note{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--live);font-size:14px}
+.live-note::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--live)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.stat b{display:block;font:800 30px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.stat em{font-style:normal;font-size:13px;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
+.panel h2{font:800 24px "Barlow Condensed",sans-serif;margin:0 0 8px}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:12px Barlow,sans-serif;fill:var(--muted)}
+.swings{list-style:none;margin:0;padding:0;counter-reset:s}
+.swings li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.swings li:first-child{border-top:0}
+.swings .n{font:800 22px/1 "Barlow Condensed",sans-serif;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ink)}
+.swings .t{margin:0;font-size:15px}
+.swings .m{font-size:13px;color:var(--muted)}
+.swings .d{font:800 22px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font:600 15px Barlow,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn:hover{border-color:var(--gold)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-weight:600;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.nm .ab{display:none}
+@media (max-width:560px){.nm .full{display:none}.nm .ab{display:inline}.side img{width:34px;height:34px}.hero{padding:12px 12px 12px 16px;gap:6px}.side{gap:6px}}
+</style></head>
+<body><div class="wrap">
+<a class="back" href="/">← All games</a>
+<div id="root"><div class="empty" style="margin-top:14px">Loading the recap…</div></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const API='/api/espn';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>`${Math.round(x*100)}%`;
+const qs=new URLSearchParams(location.search);
+const EVENT=(qs.get('event')||location.pathname.split('/').pop()||'').replace(/\D/g,'');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200);}
+let R=null;
+
+async function load(){
+  if(!EVENT){ $('root').innerHTML='<div class="empty" style="margin-top:14px">No game picked. Open a recap from the board.</div>'; return; }
+  try{
+    const [sr,cr]=await Promise.all([fetch(`${API}?kind=summary&event=${EVENT}`,{cache:'no-store'}),fetch(`${API}?kind=card&event=${EVENT}`,{cache:'no-store'})]);
+    const s=await sr.json(); if(!sr.ok||s.error) throw new Error(s.error||'HTTP '+sr.status);
+    const c=cr.ok?await cr.json():null;
+    R=analyse(s,c&&!c.error?c:null); render(R);
+    if(R.state==='in') setTimeout(load,60000);
+  }catch(e){ $('root').innerHTML=`<div class="empty" style="margin-top:14px">Couldn't load this game (${esc(e.message)}).</div>`; }
+}
+
+// ---------- the numbers ----------
+function analyse(s,c){
+  const comp=side=>s.comps.find(x=>x.homeAway===side)||{};
+  const card=side=>c?.[side]||{};
+  const team=side=>({...comp(side),short:card(side).short||comp(side).name||comp(side).abbr,abbr:comp(side).abbr||card(side).abbr,
+    logo:card(side).logo,logoDark:card(side).logoDark,color:card(side).color,rank:card(side).rank,record:card(side).record});
+  const home=team('home'),away=team('away');
+  // ESPN's win probability after each play, matched to the plays
+  const byId=new Map(s.wp.map(w=>[w.id,w.home]));
+  const pts=[]; let last=null;
+  for(const p of s.plays){ const v=byId.get(p.id); if(v==null) continue; pts.push({p,wp:v,prev:last??v}); last=v; }
+  const series=pts.map(x=>x.wp);
+  const state=s.state, final=state==='post';
+  const hs=home.score??0, as=away.score??0;
+  const winner=final?(hs>as?'home':as>hs?'away':null):null;
+  // Excitement index: total movement of the win-probability line (sum of every swing)
+  const excite=pts.reduce((a,x)=>a+Math.abs(x.wp-x.prev),0);
+  // Comeback: the lowest win chance the eventual winner had
+  let low=null; if(winner&&series.length){ low=Math.min(...series.map(v=>winner==='home'?v:1-v)); }
+  // Lead changes and biggest leads, from the running score
+  let changes=0,leader=0,bigH=0,bigA=0;
+  for(const p of s.plays){ const d=(p.hs??0)-(p.as??0); bigH=Math.max(bigH,d); bigA=Math.max(bigA,-d); const l=Math.sign(d); if(l&&leader&&l!==leader) changes++; if(l) leader=l; }
+  // The five plays that moved the needle most
+  const swings=pts.map((x,i)=>({...x,i,d:x.wp-x.prev})).filter(x=>Math.abs(x.d)>.005).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5);
+  // Pregame line vs result
+  const det=s.odds?.details||c?.line||null; let line=null;
+  const m=String(det||'').match(/^\s*(.+?)\s+(-\d+(?:\.\d+)?)\s*$/);
+  if(m){ const ab=m[1].trim().toUpperCase(), spread=-parseFloat(m[2]); const fav=ab===String(home.abbr).toUpperCase()?'home':ab===String(away.abbr).toUpperCase()?'away':null;
+    if(fav){ const favMargin=fav==='home'?hs-as:as-hs; line={fav,spread,favMargin,covered:favMargin>spread,push:favMargin===spread,details:det}; } }
+  return {state,final,home,away,hs,as,winner,series,pts,excite,low,changes,bigH,bigA,swings,line,detail:c?.detail||(final?'Final':''),date:c?.date,ou:s.odds?.overUnder};
+}
+const excitement=e=>e>=6?'an all-timer':e>=4?'a thriller':e>=2.5?'competitive':e>=1.5?'routine':'a snoozer';
+
+function headline(R){
+  const W=R.winner==='home'?R.home:R.away, L=R.winner==='home'?R.away:R.home;
+  if(!R.final){ const p=R.series.at(-1)??.5, lead=p>=.5?R.home:R.away; return [`${lead.short} ${pct(Math.max(p,1-p))} to win so far`,`Recap so far. It updates every minute while the game is on.`]; }
+  if(!R.winner) return ['A tie','Rare, but it happens.'];
+  const upset=R.line&&R.line.fav!==R.winner;
+  if(R.low!=null&&R.low<.2) return [`${W.short} came back from ${pct(R.low)} to win`,`At their lowest point, ${W.short} had a ${pct(R.low)} chance. ${upset?`They were ${R.line.spread}-point underdogs, too.`:''}`];
+  if(upset) return [`Upset: ${W.short} beat ${L.short}`,`${W.short} were ${R.line.spread}-point underdogs (${esc(R.line.details)}).`];
+  if(R.excite>=4) return [`${W.short} survive a thriller`,`The win probability swung a combined ${R.excite.toFixed(1)} times its full range.`];
+  return [`${W.short} beat ${L.short}`,`${W.short} led ${R.winner==='home'?'by as much as '+R.bigH:'by as much as '+R.bigA}.`];
+}
+
+// ---------- drawing ----------
+function chart(R){
+  if(R.series.length<2) return '<p class="empty">No win-probability data for this game yet.</p>';
+  const narrow=innerWidth<600, W=narrow?460:900,H=narrow?260:300,L=40,Rr=12,T=14,B=28, n=R.series.length;
+  const X=i=>L+(i/(n-1))*(W-L-Rr), Y=v=>T+(1-v)*(H-T-B);
+  const hc=R.home.color||'#334', ac=R.away.color||'#99a';
+  let path=''; R.series.forEach((v,i)=>path+=(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1));
+  const area=(top)=>`M${X(0)},${Y(.5)} ${R.series.map((v,i)=>`L${X(i).toFixed(1)},${Y(top?Math.max(v,.5):Math.min(v,.5)).toFixed(1)}`).join(' ')} L${X(n-1)},${Y(.5)} Z`;
+  // quarter boundaries
+  let q='', prevQ=R.pts[0].p.period;
+  R.pts.forEach((x,i)=>{ if(x.p.period!==prevQ){ q+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${X(i)+4}" y="${H-10}">${x.p.period>4?'OT':'Q'+x.p.period}</text>`; prevQ=x.p.period; } });
+  const dots=R.swings.map((s,k)=>`<g><circle cx="${X(s.i)}" cy="${Y(s.wp)}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/><text x="${X(s.i)}" y="${Y(s.wp)+4}" text-anchor="middle" style="fill:#fff;font-weight:700">${k+1}</text></g>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Win probability over the game: ${esc(R.home.short)} chance to win, play by play">
+    <path d="${area(true)}" fill="${hc}" opacity=".18"/><path d="${area(false)}" fill="${ac}" opacity=".18"/>
+    <line x1="${L}" x2="${W-Rr}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--muted)" stroke-width="1"/>
+    <text x="4" y="${Y(1)+4}">100%</text><text x="4" y="${Y(.5)+4}">50%</text><text x="4" y="${Y(0)+4}">0%</text>
+    <text x="${L+4}" y="${T+14}" style="font-weight:700;fill:var(--ink)">${esc(R.home.short)} win chance ↑</text>
+    <text x="${L+4}" y="${H-B-6}" style="font-weight:700;fill:var(--ink)">↓ ${esc(R.away.short)}</text>
+    <text x="${L}" y="${H-10}">Q1</text>${q}
+    <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}</svg>`;
+}
+function logo(t,size){ if(!t.logo) return ''; return `<picture>${t.logoDark?`<source media="(prefers-color-scheme: dark)" srcset="${esc(t.logoDark)}">`:''}<img src="${esc(t.logo)}" alt="" width="${size}" height="${size}"></picture>`; }
+function render(R){
+  const [hl,dek]=headline(R);
+  document.title=`${R.away.short} ${R.as}, ${R.home.short} ${R.hs}: recap`;
+  const lostA=R.winner==='home', lostH=R.winner==='away';
+  const swing=s=>{ const gain=s.d>0?R.home:R.away; const p=s.p;
+    return `<li><span class="n">${R.swings.indexOf(s)+1}</span><div><p class="t">${esc(p.text)}</p><span class="m">${p.period>4?'OT':'Q'+p.period} ${esc(p.clock||'')} · score ${esc(R.away.abbr)} ${p.as??0}-${p.hs??0} ${esc(R.home.abbr)} · ${esc(R.home.abbr)} win chance ${pct(s.prev)} → ${pct(s.wp)}</span></div><span class="d" title="Swing toward ${esc(gain.short)}">${esc(gain.abbr)} +${Math.round(Math.abs(s.d)*100)}%</span></li>`; };
+  const lineTxt=R.line?(R.final?(R.line.push?'Pushed the spread':R.line.covered?`${esc((R.line.fav==='home'?R.home:R.away).short)} covered`:`${esc((R.line.fav==='home'?R.away:R.home).short)} covered`):'In progress'):'—';
+  $('root').innerHTML=`
+  <section class="hero" style="--ac:${esc(R.away.color||'#888')};--hc:${esc(R.home.color||'#888')}">
+    <div class="side ${lostA?'lost':''}">${logo(R.away,52)}<div style="min-width:0"><div class="nm">${R.away.rank?`<i>${R.away.rank}</i>`:''}<span class="full">${esc(R.away.short)}</span><span class="ab">${esc(R.away.abbr)}</span></div><div class="rec">${esc(R.away.record||'')}</div></div></div>
+    <div class="score">${R.as} – ${R.hs}<small>${esc(R.detail||(R.final?'Final':'Live'))}</small></div>
+    <div class="side home ${lostH?'lost':''}"><div style="min-width:0"><div class="nm">${R.home.rank?`<i>${R.home.rank}</i>`:''}<span class="full">${esc(R.home.short)}</span><span class="ab">${esc(R.home.abbr)}</span></div><div class="rec">${esc(R.home.record||'')}</div></div>${logo(R.home,52)}</div>
+  </section>
+  ${R.final?'':'<span class="live-note">Live: recap so far</span>'}
+  <h1 class="headline">${esc(hl)}</h1><p class="dek">${dek}</p>
+  <div class="btns"><button class="btn primary" id="shareImg" type="button">Share image</button><button class="btn" id="shareLink" type="button">↗ Share link</button><a class="btn" href="/game?event=${EVENT}">Open in simulator</a></div>
+  <div class="stats">
+    <div class="stat"><span>Excitement</span><b>${R.excite.toFixed(1)}</b><em>${excitement(R.excite)}: total win-chance movement</em></div>
+    <div class="stat"><span>${R.final?'Winner\'s low point':'Lowest point'}</span><b>${R.low!=null?pct(R.low):'—'}</b><em>${R.low!=null?'lowest chance the winner had':'game not finished'}</em></div>
+    <div class="stat"><span>Lead changes</span><b>${R.changes}</b><em>biggest leads: ${esc(R.away.abbr)} ${R.bigA}, ${esc(R.home.abbr)} ${R.bigH}</em></div>
+    <div class="stat"><span>Betting line</span><b>${R.line?esc(R.line.details):'—'}</b><em>${lineTxt}${R.ou?` · O/U ${esc(R.ou)}, total ${R.hs+R.as}`:''}</em></div>
+  </div>
+  <section class="panel"><h2>How the game swung</h2>${chart(R)}</section>
+  <section class="panel"><h2>The five biggest plays</h2>${R.swings.length?`<ol class="swings">${R.swings.map(swing).join('')}</ol>`:'<p class="empty">No plays yet.</p>'}
+    <p class="dek" style="margin:8px 0 0;font-size:13px">Ranked by how far each play moved ESPN's win probability. The numbers match the dots on the chart.</p></section>`;
+  $('shareLink').onclick=shareLink; $('shareImg').onclick=shareImage;
+}
+
+// ---------- sharing ----------
+async function shareLink(){
+  const url=location.href, [hl]=headline(R), text=`${hl}. ${R.away.short} ${R.as}, ${R.home.short} ${R.hs}.`;
+  if(navigator.share){ try{ await navigator.share({title:document.title,text,url}); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied'); }catch(e){ prompt('Copy this link',url); }
+}
+// A 1200×630 card (the standard social preview size) drawn on a canvas, no libraries
+function drawCard(){
+  const c=document.createElement('canvas'); c.width=1200; c.height=630; const g=c.getContext('2d');
+  const ink='#0C2340', ac=R.away.color||'#556', hc=R.home.color||'#334';
+  g.fillStyle='#F3F5F8'; g.fillRect(0,0,1200,630);
+  g.fillStyle=ac; g.fillRect(0,0,14,315); g.fillStyle=hc; g.fillRect(0,315,14,315);
+  g.fillStyle=ink; g.font='800 64px "Barlow Condensed", Barlow, sans-serif';
+  g.fillText(`${R.away.short} ${R.as}`,60,110); g.fillText(`${R.home.short} ${R.hs}`,60,185);
+  g.font='600 30px Barlow, sans-serif'; g.fillStyle='#5A6A80'; g.fillText(R.detail||(R.final?'Final':'Live'),60,232);
+  const [hl]=headline(R); g.fillStyle=ink; g.font='800 46px "Barlow Condensed", Barlow, sans-serif';
+  wrap(g,hl,60,300,1080,52);
+  // the win-probability line
+  const n=R.series.length, X=i=>60+(i/Math.max(1,n-1))*1080, Y=v=>390+(1-v)*170;
+  g.strokeStyle='#C8D0DC'; g.lineWidth=2; g.beginPath(); g.moveTo(60,Y(.5)); g.lineTo(1140,Y(.5)); g.stroke();
+  g.strokeStyle=ink; g.lineWidth=5; g.lineJoin='round'; g.beginPath(); R.series.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))); g.stroke();
+  g.font='600 22px Barlow, sans-serif'; g.fillStyle='#5A6A80';
+  g.fillText(`${R.home.short} win chance, play by play · excitement ${R.excite.toFixed(1)} · ${R.changes} lead change${R.changes===1?'':'s'}`,60,600);
+  g.textAlign='right'; g.fillText(location.host,1140,600);
+  return c;
+}
+function wrap(g,text,x,y,max,lh){ const words=text.split(' '); let line=''; for(const w of words){ const t=line?line+' '+w:w; if(g.measureText(t).width>max&&line){ g.fillText(line,x,y); line=w; y+=lh; } else line=t; } g.fillText(line,x,y); }
+async function shareImage(){
+  await document.fonts?.ready;
+  const blob=await new Promise(r=>drawCard().toBlob(r,'image/png'));
+  const file=new File([blob],`recap-${EVENT}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:document.title,url:location.href}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); toast('Image saved');
+}
+let wasNarrow=innerWidth<600;
+addEventListener('resize',()=>{ const n=innerWidth<600; if(R&&n!==wasNarrow){ wasNarrow=n; render(R); } });
+load();
+</script>
+</body></html>
