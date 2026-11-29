@@ -3,6 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>College football live board</title>
+<meta name="description" content="Every FBS game live: scores, win probability, upset watch and the most exciting games right now, plus a play-by-play simulator.">
+<meta property="og:type" content="website"><meta property="og:title" content="College football, live">
+<meta property="og:description" content="Scores, win probability, upset watch and the most exciting games right now.">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -45,7 +49,6 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 /* Game card */
 .card{display:flex;flex-direction:column;gap:8px;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--ac,#888) 50%,var(--hc,#888) 50%)}
-.card:hover{border-color:var(--gold)}
 .card .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);gap:8px}
 .card .when{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .card.live .when{color:var(--live)}
@@ -80,23 +83,68 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 .find button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;font:600 15px Barlow,sans-serif;cursor:pointer}
 .find .small{font-size:13px;color:var(--muted)}
 .skel{height:230px;border-radius:12px;background:var(--card);border:1px solid var(--line);opacity:.6}
+/* Cards are articles; one stretched link makes the whole card clickable, and small buttons sit above it */
+.card .cover{position:absolute;inset:0;z-index:1;border-radius:12px}
+.card .cover:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.card .act{position:relative;z-index:2}
+.card:hover{border-color:var(--gold)}
+.icons{display:flex;gap:2px}
+.ib{border:0;background:transparent;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;display:grid;place-items:center;font-size:17px;line-height:1}
+.ib:hover{background:var(--paper);color:var(--ink)}
+.ib[aria-pressed="true"]{color:var(--gold)}
+.tag.up{border-color:var(--live);color:#fff;background:var(--live)}
+.tag.upw{border-color:var(--live);color:var(--live)}
+.tag.sw{border-color:#3B82F6;color:#3B82F6}
+.tag.hot{border-color:var(--gold);color:var(--ink);background:var(--goldsoft)}
+.tension{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.tension .tr{height:5px;border-radius:3px;background:var(--paper);overflow:hidden}
+.tension .tr i{display:block;height:100%;background:linear-gradient(90deg,#E8B84A,var(--live))}
+.tension b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.why{font-size:13px;margin:0;color:var(--ink)}
+.why b{color:var(--live)}
+.links{display:flex;gap:12px}
+.links a{font-weight:600;color:var(--ink);text-decoration:none}
+.links a:hover{color:var(--gold)}
+/* Upset watch banner */
+.watch{margin-top:18px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--live);border-radius:12px;padding:10px 14px}
+.watch h2{font:800 20px "Barlow Condensed",sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.watch h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--live)}
+.watch ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.watch a{display:inline-flex;gap:8px;align-items:baseline;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+.watch a:hover{border-color:var(--live)}
+.watch a b{font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.watch a span{color:var(--muted);font-size:13px}
+.ctl2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 14px Barlow,sans-serif;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--goldsoft);border-color:var(--gold)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-weight:600;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:640px){.ctl2{justify-content:flex-start}}
 @media (prefers-reduced-motion:no-preference){.card.flash{animation:flash 1.2s ease-out}@keyframes flash{from{box-shadow:0 0 0 2px var(--gold)}to{box-shadow:0 0 0 2px transparent}}}
 </style></head>
 <body><div class="wrap">
 <header class="mast">
   <div>
     <h1>College football, live</h1>
-    <p>Scores, down and distance, and ESPN's win probability for every game on the board, refreshed every 30 seconds. Open a game to run the simulator on it.</p>
+    <p>Scores, win probability and the games worth watching right now, refreshed every 30 seconds. Star a team to pin its games. Open a game to run the simulator on it.</p>
   </div>
   <div class="ctl">
     <div class="seg" role="group" aria-label="Which games">
       <button type="button" data-scope="top" aria-pressed="true">Top 25<span id="nTop"></span></button>
       <button type="button" data-scope="fbs" aria-pressed="false">All FBS<span id="nFbs"></span></button>
     </div>
+    <div class="ctl2">
+      <div class="seg" role="group" aria-label="Sort live games">
+        <button type="button" data-sort="hot" aria-pressed="true">Most exciting</button>
+        <button type="button" data-sort="rank" aria-pressed="false">By rank</button>
+      </div>
+      <button type="button" class="pill" id="alerts" aria-pressed="false" title="Notifications while this page is open: your teams' scores and new upset alerts">🔔 Alerts</button>
+    </div>
     <div class="status" aria-live="polite"><i class="pulse" id="pulse"></i><span id="status">Loading the board…</span></div>
   </div>
 </header>
 
+<div id="watch"></div>
 <main id="board">
   <div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </main>
@@ -108,12 +156,19 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
   <span class="small" id="findMsg"></span>
 </form>
 </div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 const API='/api/espn', EVERY=30000;
 const $=id=>document.getElementById(id);
-let scope='top', data=null, nextAt=0, inflight=false, prevSnap={};
+let scope='top', data=null, nextAt=0, inflight=false, prevSnap={}, sortBy='hot', favs=new Set(), alertsOn=false, seenUpsets=new Set();
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 try{const s=localStorage.getItem('board-scope'); if(s==='fbs'||s==='top') scope=s;}catch(e){}
+sortBy=store.get('board-sort','hot')==='rank'?'rank':'hot';
+favs=new Set(store.get('board-favs',[]));
+alertsOn=store.get('board-alerts',false)&&'Notification' in window&&Notification.permission==='granted';
+const pct=x=>`${Math.round(x*100)}%`;
+function toast(msg){const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2200);}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ord=n=>['','1st','2nd','3rd','4th'][n]||'';
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
@@ -124,6 +179,39 @@ function setScope(s){
   load();
 }
 document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>setScope(b.dataset.scope)));
+function setSort(v){ sortBy=v; store.set('board-sort',v); document.querySelectorAll('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sort===v))); if(data) render(); }
+document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>setSort(b.dataset.sort)));
+setSort(sortBy);
+function paintAlerts(){ $('alerts').setAttribute('aria-pressed',String(alertsOn)); $('alerts').textContent=alertsOn?'🔔 Alerts on':'🔔 Alerts'; }
+$('alerts').addEventListener('click',async()=>{
+  if(!('Notification' in window)){ toast('This browser does not support notifications'); return; }
+  if(alertsOn){ alertsOn=false; store.set('board-alerts',false); paintAlerts(); toast('Alerts off'); return; }
+  const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  alertsOn=p==='granted'; store.set('board-alerts',alertsOn); paintAlerts();
+  toast(alertsOn?(favs.size?'Alerts on: your teams\' scores and new upset alerts, while this page is open':'Alerts on for new upset alerts. Star teams to get their scores too'):'Notifications are blocked for this site');
+});
+paintAlerts();
+// Stars and share buttons live inside cards; one listener handles them all
+document.addEventListener('click',async e=>{
+  const fb=e.target.closest('[data-fav]'), sb=e.target.closest('[data-share]');
+  if(fb){ e.preventDefault(); const id=fb.dataset.fav, nm=fb.dataset.name;
+    if(favs.has(id)){ favs.delete(id); toast(`Unpinned ${nm}`); } else { favs.add(id); toast(`Pinned ${nm}: their games show first`); }
+    store.set('board-favs',[...favs]); render(); }
+  if(sb){ e.preventDefault(); share(sb.dataset.share); }
+});
+async function share(id){
+  const g=(data?.games||[]).find(x=>x.id===id); if(!g) return;
+  const url=`${location.origin}/game?event=${g.id}`, text=shareText(g);
+  if(navigator.share){ try{ await navigator.share({title:`${g.away.short} at ${g.home.short}`,text,url}); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied'); }catch(e){ prompt('Copy this link',url); }
+}
+function shareText(g){
+  const sc=`${g.away.short} ${g.away.score??''}, ${g.home.short} ${g.home.score??''}`;
+  if(g.state==='pre') return `${g.away.short} at ${g.home.short}, ${kick(g)}. Live win odds and play-by-play sims:`;
+  if(g.state==='post') return g.upset?`Upset: ${sc} (final${g.overtime?', OT':''}).`:`Final: ${sc}.`;
+  const p=g.wpNow, lead=p>=.5?g.home:g.away;
+  return g.upset?`Upset alert: ${sc}, ${g.detail}. ${(g.upset.dog==='home'?g.home:g.away).short} now ${pct(g.upset.dogWp)} to win.`:`${sc}, ${g.detail}. ${lead.short} ${pct(Math.max(p,1-p))} to win.`;
+}
 
 async function load(){
   if(inflight) return; inflight=true; $('pulse').dataset.s='busy';
@@ -150,23 +238,31 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden && Date.n
 
 function sortGames(gs){
   const best=g=>Math.min(g.home.rank||99,g.away.rank||99);
-  const live=gs.filter(g=>g.state==='in').sort((a,b)=>best(a)-best(b)||(+new Date(a.date)-new Date(b.date)));
+  const live=gs.filter(g=>g.state==='in').sort((a,b)=>sortBy==='hot'?(b.tension??0)-(a.tension??0)||best(a)-best(b):best(a)-best(b)||(+new Date(a.date)-new Date(b.date)));
   const pre=gs.filter(g=>g.state==='pre').sort((a,b)=>(+new Date(a.date)-new Date(b.date))||best(a)-best(b));
   const post=gs.filter(g=>g.state==='post').sort((a,b)=>(+new Date(b.date)-new Date(a.date))||best(a)-best(b));
   return {live,pre,post};
 }
 
+const mine=g=>favs.has(g.home.id)||favs.has(g.away.id);
 function render(){
-  const {live,pre,post}=sortGames(data.games||[]);
+  const all=data.games||[];
+  const {live,pre,post}=sortGames(all.filter(g=>!mine(g)));
+  const yours=sortGames(all.filter(mine));
   let h='';
+  const yourGames=[...yours.live,...yours.pre,...yours.post];
+  if(favs.size) h+=section('Your teams',yourGames,yourGames.length?'':'',
+    'None of your starred teams play in this view this week. Switch to All FBS, or star more teams.');
   if(data.fallback) h+=`<div class="empty" style="margin-bottom:12px">No ranked teams are on the board this week, so this shows every FBS game.</div>`;
   h+=section('Live now',live,live.length?`${live.length} game${live.length>1?'s':''}`:'',
     pre.length?`No games in progress. Next kickoff: ${kick(pre[0])}.`:'No games in progress.');
   if(pre.length) h+=section('Coming up',pre,`${pre.length}`);
   if(post.length) h+=section('Final',post,`${post.length}`);
   $('board').innerHTML=h;
+  renderWatch(all);
+  notify(all);
   // Briefly outline any card whose score or down changed since the last refresh
-  const snap={}; for(const g of [...live]) snap[g.id]=[g.home.score,g.away.score,g.sit?.down,g.sit?.pos].join();
+  const snap={}; for(const g of all.filter(x=>x.state==='in')) snap[g.id]=[g.home.score,g.away.score,g.sit?.down,g.sit?.pos].join();
   for(const id in snap) if(prevSnap[id]&&prevSnap[id]!==snap[id]){const el=document.querySelector(`[data-id="${id}"]`); if(el) el.classList.add('flash');}
   prevSnap=snap;
 }
@@ -174,6 +270,30 @@ function section(title,gs,count,emptyMsg){
   return `<section class="sec"><h2>${title}${count?` <small>${count}</small>`:''}</h2>`+
     (gs.length?`<div class="grid">${gs.map(card).join('')}</div>`:`<div class="empty">${esc(emptyMsg||'Nothing here.')}</div>`)+`</section>`;
 }
+// Upset watch: every live game where a clear underdog now has a real chance, best chance first
+function renderWatch(all){
+  const ups=all.filter(g=>g.state==='in'&&g.upset).sort((a,b)=>b.upset.dogWp-a.upset.dogWp);
+  if(!ups.length){ $('watch').innerHTML=''; return; }
+  $('watch').innerHTML=`<section class="watch" aria-label="Upset watch"><h2>Upset watch</h2><ul>${ups.map(g=>{
+    const dog=g.upset.dog==='home'?g.home:g.away, fav=g.upset.dog==='home'?g.away:g.home;
+    const why=g.upset.spread?`+${g.upset.spread} underdog`:fav.rank?`vs No. ${fav.rank}`:'underdog';
+    return `<li><a href="/game?event=${g.id}"><b>${esc(dog.short)} ${pct(g.upset.dogWp)}</b><span>${esc(why)} · ${esc(g.away.abbr)} ${g.away.score}-${g.home.score} ${esc(g.home.abbr)} · ${esc(g.detail||'')}</span></a></li>`;}).join('')}</ul></section>`;
+}
+// Browser notifications (only while this page is open): your teams' scores and finals, plus new upset alerts
+let lastScores=null;
+function notify(all){
+  const scores={}; for(const g of all) scores[g.id]=[g.state,g.away.score,g.home.score].join();
+  if(alertsOn&&lastScores&&!document.hasFocus()){
+    for(const g of all){
+      const was=lastScores[g.id]; if(!was||was===scores[g.id]) continue;
+      if(mine(g)&&(g.state==='in'||g.state==='post')) ping(g, g.state==='post'?`Final: ${g.away.short} ${g.away.score}, ${g.home.short} ${g.home.score}`:`Score: ${g.away.short} ${g.away.score}, ${g.home.short} ${g.home.score} (${g.detail||''})`);
+    }
+    for(const g of all) if(g.state==='in'&&g.upset?.level==='alert'&&!seenUpsets.has(g.id)) ping(g, `Upset alert: ${shareText(g)}`);
+  }
+  for(const g of all) if(g.state==='in'&&g.upset?.level==='alert') seenUpsets.add(g.id);
+  lastScores=scores;
+}
+function ping(g,body){ try{ const n=new Notification(`${g.away.short} at ${g.home.short}`,{body,tag:'g'+g.id,icon:g.home.logo||undefined}); n.onclick=()=>{window.focus(); location.href=`/game?event=${g.id}`;}; }catch(e){} }
 function kick(g){
   const d=new Date(g.date), today=new Date();
   const sameDay=d.toDateString()===today.toDateString();
@@ -218,17 +338,36 @@ function wpRow(g){
 function card(g){
   const st=g.state, s=g.sit;
   const when= st==='in'? esc(g.detail||'Live') : st==='pre'? kick(g) : esc(g.detail||'Final');
-  const tags=[]; if(s?.redZone) tags.push('<span class="tag rz">Red zone</span>'); if(s?.down===4) tags.push('<span class="tag f4">4th down</span>');
-  if(g.tv) tags.push(`<span class="tag">${esc(g.tv)}</span>`);
+  const tags=[];
+  if(st==='in'&&g.upset) tags.push(g.upset.level==='alert'?'<span class="tag up">Upset alert</span>':'<span class="tag upw">Upset watch</span>');
+  if(st==='post'&&g.upset) tags.push('<span class="tag up">Upset</span>');
+  if(st==='in'&&g.tension>=70&&g.progress>=.75) tags.push('<span class="tag hot">Nail-biter</span>');
+  if(st==='in'&&g.swing) tags.push('<span class="tag sw">Big swing</span>');
+  if(st==='post'&&g.overtime) tags.push('<span class="tag hot">OT</span>');
+  else if(st==='post'&&g.closeFinish) tags.push('<span class="tag hot">Down to the wire</span>');
+  if(s?.redZone) tags.push('<span class="tag rz">Red zone</span>'); if(s?.down===4) tags.push('<span class="tag f4">4th down</span>');
+  if(g.tv&&tags.length<3) tags.push(`<span class="tag">${esc(g.tv)}</span>`);
   const line=[g.line?`Line ${esc(g.line)}`:'', g.ou?`O/U ${esc(g.ou)}`:''].filter(Boolean).join(', ');
-  const cta= st==='post'?'Replay in simulator':st==='pre'?'Open simulator':'Run live sims';
-  return `<a class="card ${st}" data-id="${g.id}" href="/game?event=${g.id}" style="--ac:${esc(g.away.color||'#888')};--hc:${esc(g.home.color||'#888')}">
+  const cta= st==='post'?'Simulator':st==='pre'?'Open simulator':'Run live sims';
+  const fav=t=>`<button type="button" class="ib act" data-fav="${esc(t.id)}" data-name="${esc(t.short)}" aria-pressed="${favs.has(t.id)}" aria-label="${favs.has(t.id)?'Unpin':'Pin'} ${esc(t.short)}" title="${favs.has(t.id)?'Unpin':'Pin'} ${esc(t.short)}">${favs.has(t.id)?'★':'☆'}</button>`;
+  let why='';
+  if(st==='in'&&g.swing){ const up=g.swing.home>0?g.home:g.away; why=`<p class="why"><b>${esc(up.short)} +${Math.round(Math.abs(g.swing.home)*100)}%</b> win chance in the last ${g.swing.mins} min</p>`; }
+  else if(st==='in'&&g.upset){ const dog=g.upset.dog==='home'?g.home:g.away; why=`<p class="why"><b>${esc(dog.short)}</b>${g.upset.spread?` (+${g.upset.spread})`:''} now ${pct(g.upset.dogWp)} to win</p>`; }
+  const tension= st==='in'&&g.tension!=null?`<div class="tension" title="How close and how late the game is, plus recent swings"><span>Tension</span><span class="tr"><i style="width:${g.tension}%"></i></span><b>${g.tension}</b></div>`:'';
+  const label=`${g.away.short} at ${g.home.short}`;
+  return `<article class="card ${st}" data-id="${g.id}" style="--ac:${esc(g.away.color||'#888')};--hc:${esc(g.home.color||'#888')}">
+    <a class="cover" href="/game?event=${g.id}" aria-label="${esc(label)}: ${st==='post'?'final':st==='pre'?'open simulator':'live simulator'}"></a>
     <div class="top"><span class="when">${when}</span><span class="tags">${tags.join('')}</span></div>
-    ${teamRow(g.away,g,'away')}${teamRow(g.home,g,'home')}
-    ${st==='in'?sitLine(g)+strip(g)+wpRow(g):''}
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 4px;align-items:center">
+      ${teamRow(g.away,g,'away')}${fav(g.away)}${teamRow(g.home,g,'home')}${fav(g.home)}
+    </div>
+    ${why}
+    ${st==='in'?sitLine(g)+strip(g)+wpRow(g)+tension:''}
     ${st==='in'&&s?.lastPlay?`<p class="last">${esc(s.lastPlay)}</p>`:''}
-    <div class="foot"><span>${line||(g.neutral?'Neutral site':'')}</span><span class="open">${cta}</span></div>
-  </a>`;
+    <div class="foot"><span>${line||(g.neutral?'Neutral site':'')}</span>
+      <span class="links act">${st!=='pre'?`<a href="/recap?event=${g.id}">Recap</a>`:''}<a class="open" href="/game?event=${g.id}">${cta}</a>
+      <button type="button" class="ib" data-share="${g.id}" aria-label="Share ${esc(label)}" title="Share">↗</button></span></div>
+  </article>`;
 }
 
 // Finder: resolve team names to an ESPN game, then open it

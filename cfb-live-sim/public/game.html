@@ -1427,4 +1427,25 @@ async function goLive(){
 $('gateGo').addEventListener('click',goLive);
 if(EVENT){ gateRefresh(); gateTimer=setInterval(gateRefresh,30000); }
 
-</script></body></html>
+</script><script>
+// Share this game and jump to its recap (added next to the "All games" link)
+(()=>{
+  const back=document.querySelector('.titles .back'); if(!back||!EVENT) return;
+  const bar=document.createElement('span'); bar.className='gx';
+  bar.innerHTML=`<a class="gx-l" href="/recap?event=${EVENT}">Game recap</a><button type="button" class="gx-l gx-share">↗ Share</button>`;
+  const row=document.createElement('div'); row.className='gx-row';
+  back.before(row); row.append(back, bar);
+  const st=document.createElement('style');
+  st.textContent='.gx-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 0}.gx{display:inline-flex;gap:16px;margin-left:16px}.gx-l{font:600 14px Barlow,sans-serif;color:var(--muted);text-decoration:none;background:none;border:0;padding:0;cursor:pointer}.gx-l:hover{color:var(--ink)}'+
+    '.gx-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card,#fff);padding:10px 16px;border-radius:10px;font-weight:600;z-index:50}';
+  document.head.append(st);
+  bar.querySelector('.gx-share').addEventListener('click',async()=>{
+    const url=`${location.origin}/game?event=${EVENT}`;
+    // the page title is set from the real matchup (e.g. "Michigan at Ohio State: live simulator")
+    const text=`${document.title.replace(/:\s*live.*$/i,'')}: live win odds and play-by-play simulations.`;
+    if(navigator.share){ try{ await navigator.share({title:document.title,text,url}); }catch(e){} return; }
+    try{ await navigator.clipboard.writeText(`${text} ${url}`); const t=document.createElement('div'); t.className='gx-toast'; t.textContent='Link copied'; document.body.append(t); setTimeout(()=>t.remove(),2000); }catch(e){ prompt('Copy this link',url); }
+  });
+})();
+</script>
+</body></html>
