@@ -7,7 +7,8 @@
 //   ?kind=list&date=YYYYMMDD          -> finished FBS games on that date (for backtesting)
 //   ?kind=find&q=Michigan at Ohio State  (or &event=ID) -> the ESPN game, its date, and both teams' names and colors
 //   ?kind=team&id=TEAMID              -> player usage from this season's box scores, plus the team's schedule
-const BASE = 'https://site.api.espn.com/apis/site/v2/sports/football/college-football';
+// ESPN_BASE lets tests point the proxy at a local stand-in for ESPN.
+const BASE = process.env.ESPN_BASE || 'https://site.api.espn.com/apis/site/v2/sports/football/college-football';
 
 export default async (req) => {
   const u = new URL(req.url);
@@ -17,7 +18,7 @@ export default async (req) => {
   try {
     if (kind === 'scoreboard') {
       const scope = u.searchParams.get('scope') === 'fbs' ? 'fbs' : 'top';
-      const d = await get(`${BASE}/scoreboard?groups=80&limit=400${date ? `&dates=${date}` : ''}`, 10000);
+      const d = await get(`${BASE}/scoreboard?groups=80&limit=400${date ? `&dates=${date}` : ''}`, 10000, 'board', pickBoard);
       const all = (d.events || []).map(trimEvent).filter(Boolean);
       const top = all.filter(g => g.home.rank || g.away.rank);
       const games = scope === 'top' && top.length ? top : all;
@@ -27,16 +28,15 @@ export default async (req) => {
     if (kind === 'card') {
       if (!event) return json({ error: 'missing event' }, 400);
       let dt = date;
-      if (!dt) { const s = await get(`${BASE}/summary?event=${event}`, 8000); dt = etDate(s.header?.competitions?.[0]?.date); }
-      const d = await get(`${BASE}/scoreboard?groups=80&limit=400${dt ? `&dates=${dt}` : ''}`, 10000);
+      if (!dt) { const h = await get(`${BASE}/summary?event=${event}`, 8000, 'header', pickHeader); dt = etDate(h?.date); }
+      const d = await get(`${BASE}/scoreboard?groups=80&limit=400${dt ? `&dates=${dt}` : ''}`, 10000, 'board', pickBoard);
       const ev = (d.events || []).find(e => String(e.id) === event);
       if (!ev) return json({ error: 'game not found' }, 404);
       return json({ ...trimEvent(ev), etDate: dt }, 200, 10);
     }
     if (kind === 'summary') {
       if (!event) return json({ error: 'missing event' }, 400);
-      const d = await get(`${BASE}/summary?event=${event}`, 8000);
-      const out = trimSummary(d);
+      const out = await get(`${BASE}/summary?event=${event}`, 8000, 'trim', trimSummary);
       return json(out, 200, out.state === 'post' ? 3600 : 10);
     }
     if (kind === 'find') return json(await findGame(u.searchParams.get('q') || '', event), 200, 60);
@@ -47,7 +47,7 @@ export default async (req) => {
     }
     if (kind === 'list') {
       if (!date) return json({ error: 'missing date' }, 400);
-      const d = await get(`${BASE}/scoreboard?groups=80&limit=300&dates=${date}`, 300000);
+      const d = await get(`${BASE}/scoreboard?groups=80&limit=300&dates=${date}`, 300000, 'board', pickBoard);
       const games = (d.events || []).filter(e => e.status?.type?.state === 'post').map(e => {
         const c = e.competitions?.[0] || {};
         const t = (c.competitors || []).map(x => ({ id: x.id, homeAway: x.homeAway, abbr: x.team?.abbreviation, score: +x.score || 0 }));
@@ -56,7 +56,7 @@ export default async (req) => {
       return json({ date, games }, 200, 300);
     }
     if (!event) return json({ error: 'missing event' }, 400);
-    const data = await get(`${BASE}/scoreboard?groups=80&limit=300${date ? `&dates=${date}` : ''}`, 4000);
+    const data = await get(`${BASE}/scoreboard?groups=80&limit=300${date ? `&dates=${date}` : ''}`, 4000, 'board', pickBoard);
     const ev = (data.events || []).find(e => String(e.id) === event);
     if (!ev) return json({ error: 'game not found on that date' }, 404);
     return json(ev, 200, 3);
@@ -69,9 +69,8 @@ export default async (req) => {
 let teamCache = null;
 async function allTeams() {
   if (teamCache) return teamCache;
-  const d = await get(`${BASE}/teams?limit=1000`, 86400000);
-  const list = d.sports?.[0]?.leagues?.[0]?.teams || [];
-  teamCache = list.map(x => x.team).filter(Boolean).map(teamInfo);
+  teamCache = await get(`${BASE}/teams?limit=1000`, 86400000, 'teams',
+    d => (d.sports?.[0]?.leagues?.[0]?.teams || []).map(x => x.team).filter(Boolean).map(teamInfo));
   return teamCache;
 }
 function teamInfo(t) {
@@ -95,8 +94,7 @@ function bestTeams(q) {
 async function findGame(q, event) {
   await allTeams();
   if (event) {
-    const d = await get(`${BASE}/summary?event=${event}`, 8000);
-    const comp = d.header?.competitions?.[0] || {};
+    const comp = (await get(`${BASE}/summary?event=${event}`, 8000, 'header', pickHeader)) || {};
     const cs = comp.competitors || [];
     if (cs.length < 2) throw new Error('game not found');
     const byId = id => teamCache.find(t => t.id === String(id));
@@ -110,7 +108,7 @@ async function findGame(q, event) {
   if (!ca.length) throw new Error(`no team matches "${parts[0]}"`);
   let A = ca[0][1], B = null;
   if (parts[1]) { const cb = bestTeams(parts[1]); if (!cb.length) throw new Error(`no team matches "${parts[1]}"`); B = cb[0][1]; }
-  const sched = await get(`${BASE}/teams/${A.id}/schedule`, 600000);
+  const sched = await get(`${BASE}/teams/${A.id}/schedule`, 600000, 'sched', pickSchedule);
   const evs = (sched.events || []).filter(e => {
     const cs = e.competitions?.[0]?.competitors || [];
     return !B || cs.some(c => String(c.id ?? c.team?.id) === B.id);
@@ -174,17 +172,28 @@ function trimEvent(e) {
 }
 
 // ---------- player usage from this season's box scores ----------
-async function teamUsage(id) {
-  const sched = await get(`${BASE}/teams/${id}/schedule`, 600000);
+const usageCache = new Map();
+function teamUsage(id) {
+  const now = Date.now(), hit = usageCache.get(id);
+  if (hit && hit.exp > now) return hit.p;
+  const p = buildTeamUsage(id);
+  usageCache.set(id, { exp: now + 30 * 60 * 1000, p });
+  p.catch(() => usageCache.delete(id));
+  if (usageCache.size > 200) for (const [k, v] of usageCache) if (v.exp <= now) usageCache.delete(k);
+  return p;
+}
+async function buildTeamUsage(id) {
+  const sched = await get(`${BASE}/teams/${id}/schedule`, 600000, 'sched', pickSchedule);
   const evs = sched.events || [];
   const done = evs.filter(e => e.competitions?.[0]?.status?.type?.state === 'post').slice(-12);
   const opp = e => { const o = (e.competitions?.[0]?.competitors || []).find(c => String(c.id ?? c.team?.id) !== id);
     return o?.team?.shortDisplayName || o?.team?.displayName || o?.team?.location || '?'; };
-  const sums = await Promise.all(done.map(e => get(`${BASE}/summary?event=${e.id}`, 3600000).catch(() => null)));
+  // Finished games don't change, so their (small, trimmed) box scores can stay cached for 12 hours.
+  const sums = await Promise.all(done.map(e => get(`${BASE}/summary?event=${e.id}`, 12 * 3600000, 'box', pickBox).catch(() => null)));
   const P = {}, R = {}, C = {};
   let games = 0;
   for (const d of sums) {
-    const side = (d?.boxscore?.players || []).find(p => String(p.team?.id) === id);
+    const side = (d || []).find(p => String(p.team?.id) === id);
     if (!side) continue; games++;
     for (const cat of side.statistics || []) {
       const lab = (cat.labels || cat.keys || []).map(x => String(x).toUpperCase());
@@ -223,20 +232,53 @@ async function teamUsage(id) {
 }
 
 // Memoized ESPN fetch. Concurrent callers share one request; results live for ttl ms.
+// ESPN payloads are big (a game summary is 1-3 MB of JSON and several times that once parsed), so:
+//  - `pick` trims the parsed JSON straight away and only the trimmed result is cached;
+//  - at most MAX_FETCHES downloads are parsed at once, so a burst of requests can't spike memory;
+//  - the cache is capped at MAX_ENTRIES and expired entries are swept every minute.
+// Without these, a few people opening game pages at once (24 summaries each) ran the server out of memory.
 const memo = new Map();
-function get(url, ttl = 4000) {
-  const now = Date.now(), hit = memo.get(url);
-  if (hit && hit.exp > now) return hit.p;
+const MAX_ENTRIES = 300, MAX_FETCHES = 8;
+let active = 0;
+const waiting = [];
+const slot = () => (active < MAX_FETCHES ? (active++, Promise.resolve()) : new Promise(res => waiting.push(res)));
+const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
+
+function get(url, ttl = 4000, key = 'raw', pick = x => x) {
+  const id = key + ' ' + url, now = Date.now(), hit = memo.get(id);
+  if (hit && hit.exp > now) { memo.delete(id); memo.set(id, hit); return hit.p; }   // re-insert = most recently used
   const p = (async () => {
-    const r = await fetch(url, { headers: { 'User-Agent': 'cfb-sim/2.0' }, signal: AbortSignal.timeout(9000) });
-    if (!r.ok) throw new Error(`ESPN returned ${r.status}`);
-    return r.json();
+    await slot();
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'cfb-sim/2.0' }, signal: AbortSignal.timeout(9000) });
+      if (!r.ok) throw new Error(`ESPN returned ${r.status}`);
+      return pick(await r.json());
+    } finally { release(); }
   })();
-  memo.set(url, { exp: now + ttl, p });
-  p.catch(() => memo.delete(url));
-  if (memo.size > 600) for (const [k, v] of memo) if (v.exp <= now) memo.delete(k);
+  memo.set(id, { exp: now + ttl, p });
+  p.catch(() => memo.delete(id));
+  while (memo.size > MAX_ENTRIES) memo.delete(memo.keys().next().value);    // drop least recently used
   return p;
 }
+setInterval(() => { const now = Date.now(); for (const [k, v] of memo) if (v.exp <= now) memo.delete(k); }, 60000).unref();
+
+// What each caller needs from a game summary.
+const pickBoard = d => ({ week: d.week, events: d.events || [] });
+const pickSchedule = d => ({ events: (d.events || []).map(e => {
+  const c = e.competitions?.[0] || {};
+  return { id: e.id, date: e.date, competitions: [{ status: c.status, neutralSite: c.neutralSite,
+    competitors: (c.competitors || []).map(x => ({ id: x.id, homeAway: x.homeAway,
+      team: x.team && { id: x.team.id, shortDisplayName: x.team.shortDisplayName, displayName: x.team.displayName, location: x.team.location,
+        abbreviation: x.team.abbreviation, name: x.team.name, color: x.team.color, alternateColor: x.team.alternateColor } })) }] };
+}) });
+const pickHeader = d => { const c = d.header?.competitions?.[0]; return c ? { date: c.date, status: c.status, competitors: c.competitors } : null; };
+const pickBox = d => (d.boxscore?.players || []).map(p => ({
+  team: { id: p.team?.id },
+  statistics: (p.statistics || []).filter(c => ['passing', 'rushing', 'receiving'].includes(c.name)).map(c => ({
+    name: c.name, labels: c.labels, keys: c.keys,
+    athletes: (c.athletes || []).map(a => ({ athlete: { displayName: a.athlete?.displayName }, stats: a.stats })),
+  })),
+}));
 
 // Keep only what the simulator needs. ESPN's summary payload is large and its shape can change, so every field is optional.
 function trimSummary(d) {

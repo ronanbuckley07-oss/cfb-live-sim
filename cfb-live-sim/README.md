@@ -47,4 +47,8 @@ Run locally with `npm start` and open http://localhost:3000.
   plays happen inside one 30-second window, the play log and model check see only the second. Drop `every` to 5000 if
   that matters more than request volume.
 - The Top 25 filter uses ESPN's poll rank. Weeks with no ranked games fall back to all FBS games.
+- Memory: ESPN game summaries are 1 to 3 MB each, and the game page's "Go live" asks for both teams' last 12 games. The proxy
+  trims every ESPN response to the fields it uses right after parsing, caches only that, fetches at most 8 at a time, and caps the
+  cache at 300 entries. (Caching full responses used to run the free 512 MB instance out of memory: exit status 134.)
+- Tests can point the proxy at a stand-in for ESPN with the `ESPN_BASE` environment variable.
 - Model, data sources and known limits are unchanged from v1.
